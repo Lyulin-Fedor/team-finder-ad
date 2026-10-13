@@ -13,7 +13,6 @@ PHONE_PATTERN = re.compile(r"^(?:\+7|8)\d{10}$")
 AVATAR_SIZE = 256
 AVATAR_LETTER_RATIO = 0.55
 AVATAR_FONT = settings.BASE_DIR / "static" / "fonts" / "Neue_Haas_Grotesk_Display_Pro_75_Bold.otf"
-# Спокойные пастельные фоны: тёмная буква на них хорошо читается и не слепит.
 AVATAR_BACKGROUNDS = [
     (199, 210, 254),
     (186, 230, 253),

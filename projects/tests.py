@@ -168,7 +168,6 @@ class SkillsTests(ProjectsBase):
         data = self.post_json(self.add_url(), {"name": "  Rust "}).json()
         self.assertEqual((data["created"], data["added"], data["name"]), (True, True, "Rust"))
         self.assertTrue(self.project.skills.filter(name="Rust").exists())
-        # то же имя в другом регистре не плодит дубликаты
         data = self.post_json(self.add_url(), {"name": "rust"}).json()
         self.assertEqual((data["created"], data["added"]), (False, False))
         self.assertEqual(Skill.objects.filter(name__iexact="rust").count(), 1)

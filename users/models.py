@@ -23,7 +23,6 @@ from .constants import (
 
 
 def generate_avatar(name):
-    """Квадратная картинка с первой буквой имени на однотонном фоне (PNG в ContentFile)."""
     letter = (name.strip()[:1] or "?").upper()
     image = Image.new("RGB", (AVATAR_SIZE, AVATAR_SIZE), random.choice(AVATAR_BACKGROUNDS))
     font = ImageFont.truetype(str(AVATAR_FONT), int(AVATAR_SIZE * AVATAR_LETTER_RATIO))
@@ -68,9 +67,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField("Email", unique=True)
     name = models.CharField("Имя", max_length=NAME_MAX_LENGTH)
     surname = models.CharField("Фамилия", max_length=SURNAME_MAX_LENGTH)
-    # Заполняется в save(), поэтому blank=True: форме не нужно требовать загрузку файла.
     avatar = models.ImageField("Аватар", upload_to="avatars/", blank=True)
-    # null вместо "": регистрация идёт без телефона, а уникальность должна работать.
     phone = models.CharField(
         "Телефон", max_length=PHONE_MAX_LENGTH, unique=True, null=True, blank=True
     )

@@ -19,7 +19,6 @@ def error(message, status):
 
 
 def json_login_required(view):
-    """Для AJAX-эндпоинтов: вместо редиректа на логин отдаём 401 в JSON."""
 
     @wraps(view)
     def wrapper(request, *args, **kwargs):
@@ -116,7 +115,6 @@ def skills_autocomplete(request):
 
 
 def read_payload(request):
-    """Тело запроса: JSON (так шлёт skills.js) или обычная форма."""
     if request.content_type == "application/json":
         try:
             payload = json.loads(request.body or b"{}")
@@ -154,7 +152,6 @@ def add_skill(request, project_id):
     added = not project.skills.filter(pk=skill.pk).exists()
     if added:
         project.skills.add(skill)
-    # id и name — дополнительно к полям из ТЗ: именно их читает static/js/skills.js.
     return JsonResponse(
         {
             "skill_id": skill.pk,
