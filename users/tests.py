@@ -1,5 +1,6 @@
 import shutil
 import tempfile
+from http import HTTPStatus
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -52,7 +53,7 @@ class UsersTests(TestCase):
                 "password": "secret123",
             },
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertEqual(User.objects.count(), 1)
 
     def test_login_success_and_failure(self):
@@ -75,7 +76,7 @@ class UsersTests(TestCase):
 
     def test_edit_profile_requires_login(self):
         response = self.client.get(reverse("users:edit_profile"))
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
 
     def test_edit_profile_normalizes_phone(self):
         user = self.make_user()
@@ -136,7 +137,7 @@ class UsersTests(TestCase):
                     "github_url": bad,
                 },
             )
-            self.assertEqual(response.status_code, 200, bad)
+            self.assertEqual(response.status_code, HTTPStatus.OK, bad)
             user.refresh_from_db()
             self.assertEqual(user.github_url, "")
 
@@ -171,4 +172,6 @@ class UsersTests(TestCase):
         user = self.make_user()
         response = self.client.get(reverse("users:detail", args=[user.id]))
         self.assertContains(response, "Анна Смирнова")
-        self.assertEqual(self.client.get(reverse("users:detail", args=[9999])).status_code, 404)
+        self.assertEqual(
+            self.client.get(reverse("users:detail", args=[9999])).status_code, HTTPStatus.NOT_FOUND
+        )

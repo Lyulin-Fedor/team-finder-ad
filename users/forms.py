@@ -1,8 +1,8 @@
 from django import forms
 from django.contrib.auth import authenticate, password_validation
-from django.contrib.auth.forms import PasswordChangeForm
 
-from .models import PHONE_RE, User
+from .constants import PHONE_PATTERN
+from .models import User
 
 
 class RegisterForm(forms.ModelForm):
@@ -54,16 +54,12 @@ class EditProfileForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ("name", "surname", "avatar", "about", "phone", "github_url")
-        widgets = {
-            "avatar": forms.FileInput(attrs={"accept": "image/*", "hidden": True}),
-            "about": forms.Textarea(attrs={"rows": 3, "maxlength": 256}),
-        }
 
     def clean_phone(self):
-        phone = (self.cleaned_data.get("phone") or "").strip()
+        phone = self.cleaned_data.get("phone", "")
         if not phone:
             return None
-        if not PHONE_RE.match(phone):
+        if not PHONE_PATTERN.match(phone):
             raise forms.ValidationError(
                 "Номер телефона должен быть в формате 8XXXXXXXXXX или +7XXXXXXXXXX."
             )
@@ -72,7 +68,3 @@ class EditProfileForm(forms.ModelForm):
         if User.objects.filter(phone=phone).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Этот номер телефона уже используется.")
         return phone
-
-
-class ChangePasswordForm(PasswordChangeForm):
-    """Стандартная форма смены пароля с полями old_password, new_password1, new_password2."""

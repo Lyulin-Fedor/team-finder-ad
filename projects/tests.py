@@ -1,10 +1,10 @@
 import json
+from http import HTTPStatus
 
 from django.test import TestCase
 from django.urls import reverse
 
 from users.models import User
-
 from .models import Project, Skill
 
 
@@ -54,10 +54,13 @@ class ProjectPagesTests(ProjectsBase):
     def test_detail_page(self):
         response = self.client.get(reverse("projects:detail", args=[self.project.id]))
         self.assertContains(response, "Необходимые навыки")
-        self.assertEqual(self.client.get(reverse("projects:detail", args=[9999])).status_code, 404)
+        self.assertEqual(
+            self.client.get(reverse("projects:detail", args=[9999])).status_code,
+            HTTPStatus.NOT_FOUND,
+        )
 
     def test_create_requires_login(self):
-        self.assertEqual(self.client.get(reverse("projects:create")).status_code, 302)
+        self.assertEqual(self.client.get(reverse("projects:create")).status_code, HTTPStatus.FOUND)
 
     def test_create_sets_owner_and_participant(self):
         self.client.force_login(self.other)
@@ -85,7 +88,7 @@ class ProjectPagesTests(ProjectsBase):
             {"name": "x", "status": "weird"},
         ):
             response = self.client.post(reverse("projects:create"), data)
-            self.assertEqual(response.status_code, 200, data)
+            self.assertEqual(response.status_code, HTTPStatus.OK, data)
         self.assertEqual(Project.objects.filter(owner=self.other).count(), 0)
 
     def test_edit_only_by_owner(self):
@@ -105,27 +108,27 @@ class ProjectPagesTests(ProjectsBase):
 class ProjectActionsTests(ProjectsBase):
     def test_complete_project(self):
         url = reverse("projects:complete", args=[self.project.id])
-        self.assertEqual(self.post_json(url).status_code, 401)
+        self.assertEqual(self.post_json(url).status_code, HTTPStatus.UNAUTHORIZED)
         self.client.force_login(self.other)
-        self.assertEqual(self.post_json(url).status_code, 403)
+        self.assertEqual(self.post_json(url).status_code, HTTPStatus.FORBIDDEN)
         self.client.force_login(self.owner)
         response = self.post_json(url)
         self.assertEqual(response.json(), {"status": "ok", "project_status": "closed"})
-        self.assertEqual(self.post_json(url).status_code, 400)
+        self.assertEqual(self.post_json(url).status_code, HTTPStatus.BAD_REQUEST)
 
     def test_toggle_participate(self):
         url = reverse("projects:toggle_participate", args=[self.project.id])
-        self.assertEqual(self.post_json(url).status_code, 401)
+        self.assertEqual(self.post_json(url).status_code, HTTPStatus.UNAUTHORIZED)
         self.client.force_login(self.other)
         self.assertEqual(self.post_json(url).json(), {"status": "ok", "participant": True})
         self.assertIn(self.other, self.project.participants.all())
         self.assertEqual(self.post_json(url).json(), {"status": "ok", "participant": False})
-        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertEqual(self.client.get(url).status_code, HTTPStatus.METHOD_NOT_ALLOWED)
 
     def test_owner_cannot_leave_own_project(self):
         self.client.force_login(self.owner)
         response = self.post_json(reverse("projects:toggle_participate", args=[self.project.id]))
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
         self.assertIn(self.owner, self.project.participants.all())
 
 
@@ -171,19 +174,27 @@ class SkillsTests(ProjectsBase):
         self.assertEqual(Skill.objects.filter(name__iexact="rust").count(), 1)
 
     def test_add_skill_permissions_and_validation(self):
-        self.assertEqual(self.post_json(self.add_url(), {"name": "Rust"}).status_code, 401)
+        self.assertEqual(
+            self.post_json(self.add_url(), {"name": "Rust"}).status_code, HTTPStatus.UNAUTHORIZED
+        )
         self.client.force_login(self.other)
-        self.assertEqual(self.post_json(self.add_url(), {"name": "Rust"}).status_code, 403)
+        self.assertEqual(
+            self.post_json(self.add_url(), {"name": "Rust"}).status_code, HTTPStatus.FORBIDDEN
+        )
         self.client.force_login(self.owner)
-        self.assertEqual(self.post_json(self.add_url(), {}).status_code, 400)
-        self.assertEqual(self.post_json(self.add_url(), {"skill_id": 99999}).status_code, 404)
-        self.assertEqual(self.post_json(self.add_url(), {"name": "x" * 125}).status_code, 400)
+        self.assertEqual(self.post_json(self.add_url(), {}).status_code, HTTPStatus.BAD_REQUEST)
+        self.assertEqual(
+            self.post_json(self.add_url(), {"skill_id": 99999}).status_code, HTTPStatus.NOT_FOUND
+        )
+        self.assertEqual(
+            self.post_json(self.add_url(), {"name": "x" * 125}).status_code, HTTPStatus.BAD_REQUEST
+        )
         bad = self.client.post(self.add_url(), "{not json", content_type="application/json")
-        self.assertEqual(bad.status_code, 400)
+        self.assertEqual(bad.status_code, HTTPStatus.BAD_REQUEST)
 
-    def test_add_skill_form_encoded_and_slashless_url(self):
+    def test_add_skill_form_encoded(self):
         self.client.force_login(self.owner)
-        response = self.client.post(f"/projects/{self.project.id}/skills/add", {"name": "Rust"})
+        response = self.client.post(self.add_url(), {"name": "Rust"})
         self.assertEqual(response.json()["created"], True)
 
     def test_remove_skill(self):
@@ -191,11 +202,11 @@ class SkillsTests(ProjectsBase):
         self.project.skills.add(skill)
         url = reverse("projects:remove_skill", args=[self.project.id, skill.id])
         self.client.force_login(self.other)
-        self.assertEqual(self.post_json(url).status_code, 403)
+        self.assertEqual(self.post_json(url).status_code, HTTPStatus.FORBIDDEN)
         self.client.force_login(self.owner)
-        self.assertEqual(self.post_json(url).status_code, 200)
+        self.assertEqual(self.post_json(url).status_code, HTTPStatus.OK)
         self.assertFalse(self.project.skills.filter(pk=skill.pk).exists())
         self.assertTrue(Skill.objects.filter(pk=skill.pk).exists())
-        self.assertEqual(self.post_json(url).status_code, 404)
+        self.assertEqual(self.post_json(url).status_code, HTTPStatus.NOT_FOUND)
         missing = reverse("projects:remove_skill", args=[self.project.id, 99999])
-        self.assertEqual(self.post_json(missing).status_code, 404)
+        self.assertEqual(self.post_json(missing).status_code, HTTPStatus.NOT_FOUND)

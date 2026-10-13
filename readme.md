@@ -7,6 +7,8 @@
 ## Запуск
 
 ```bash
+git clone https://github.com/Lyulin-Fedor/team-finder-ad.git
+cd team-finder-ad
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 cp .env_example .env
@@ -17,3 +19,7 @@ python manage.py runserver
 ```
 
 Тестовые пользователи: `maria@yandex.ru`, `alexey@example.com`, `dmitry@example.com`, `olga@example.com`, пароль у всех `password`. Тесты: `python manage.py test`.
+
+## Автор
+
+Люлин Фёдор Сергеевич — [GitHub](https://github.com/Lyulin-Fedor), Telegram: @fedor_932

@@ -21,7 +21,7 @@ class AdminUserChangeForm(UserChangeForm):
 class UserAdmin(BaseUserAdmin):
     form = AdminUserChangeForm
     add_form = AdminUserCreationForm
-    ordering = ("-id",)
+    ordering = ("-created_at",)
     list_display = ("email", "name", "surname", "is_active", "is_staff")
     list_filter = ("is_active", "is_staff", "is_superuser")
     search_fields = ("email", "name", "surname", "phone")

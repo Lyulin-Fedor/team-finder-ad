@@ -1,11 +1,13 @@
 from django.conf import settings
 from django.db import models
+from django.urls import reverse
 
 from team_finder.validators import validate_github_url
+from .constants import PROJECT_NAME_MAX_LENGTH, SKILL_NAME_MAX_LENGTH
 
 
 class Skill(models.Model):
-    name = models.CharField("Название", max_length=124, unique=True)
+    name = models.CharField("Название", max_length=SKILL_NAME_MAX_LENGTH, unique=True)
 
     class Meta:
         ordering = ("name",)
@@ -18,11 +20,11 @@ class Skill(models.Model):
 
 class Project(models.Model):
     class Status(models.TextChoices):
-        OPEN = "open", "Open"
-        CLOSED = "closed", "Closed"
+        OPEN = "open", "Открыт"
+        CLOSED = "closed", "Закрыт"
 
-    name = models.CharField("Название", max_length=200)
-    description = models.TextField("Описание", blank=True)
+    name = models.CharField("Название проекта", max_length=PROJECT_NAME_MAX_LENGTH)
+    description = models.TextField("Описание проекта", blank=True)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -30,10 +32,12 @@ class Project(models.Model):
         verbose_name="Автор",
     )
     created_at = models.DateTimeField("Дата создания", auto_now_add=True)
-    github_url = models.URLField("Ссылка на GitHub", blank=True, validators=[validate_github_url])
+    github_url = models.URLField(
+        "Ссылка на GitHub репозиторий", blank=True, validators=[validate_github_url]
+    )
     status = models.CharField(
         "Статус",
-        max_length=6,
+        max_length=max(len(value) for value in Status.values),
         choices=Status.choices,
         default=Status.OPEN,
     )
@@ -52,9 +56,11 @@ class Project(models.Model):
 
     class Meta:
         ordering = ("-created_at",)
-        indexes = [models.Index(fields=["-created_at"])]
         verbose_name = "проект"
         verbose_name_plural = "проекты"
 
     def __str__(self):
         return self.name
+
+    def get_absolute_url(self):
+        return reverse("projects:detail", args=[self.pk])
