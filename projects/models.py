@@ -7,6 +7,8 @@ from .constants import PROJECT_NAME_MAX_LENGTH, SKILL_NAME_MAX_LENGTH
 
 
 class Skill(models.Model):
+    """Навык, необходимый проекту."""
+
     name = models.CharField("Название", max_length=SKILL_NAME_MAX_LENGTH, unique=True)
 
     class Meta:
@@ -19,6 +21,8 @@ class Skill(models.Model):
 
 
 class Project(models.Model):
+    """Pet-проект, для которого ищут команду."""
+
     class Status(models.TextChoices):
         OPEN = "open", "Открыт"
         CLOSED = "closed", "Закрыт"
@@ -63,4 +67,5 @@ class Project(models.Model):
         return self.name
 
     def get_absolute_url(self):
+        """Адрес страницы проекта."""
         return reverse("projects:detail", args=[self.pk])

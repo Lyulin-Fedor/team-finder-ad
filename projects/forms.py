@@ -4,6 +4,8 @@ from .models import Project
 
 
 class ProjectForm(forms.ModelForm):
+    """Создание и редактирование проекта."""
+
     class Meta:
         model = Project
         fields = ("name", "description", "github_url", "status")

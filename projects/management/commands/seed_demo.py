@@ -112,6 +112,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        """Создаёт демо-пользователей, навыки и проекты."""
         users = []
         for email, name, surname, about in USERS:
             user, created = User.objects.get_or_create(

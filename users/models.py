@@ -23,6 +23,7 @@ from .constants import (
 
 
 def generate_avatar(name):
+    """Рисует аватарку: первая буква имени на однотонном фоне."""
     letter = (name.strip()[:1] or "?").upper()
     image = Image.new("RGB", (AVATAR_SIZE, AVATAR_SIZE), random.choice(AVATAR_BACKGROUNDS))
     font = ImageFont.truetype(str(AVATAR_FONT), int(AVATAR_SIZE * AVATAR_LETTER_RATIO))
@@ -40,9 +41,12 @@ def generate_avatar(name):
 
 
 class UserManager(BaseUserManager):
+    """Менеджер пользователей, где логином служит email."""
+
     use_in_migrations = True
 
     def _create_user(self, email, password, **extra_fields):
+        """Создаёт и сохраняет пользователя с хешем пароля."""
         if not email:
             raise ValueError("Email обязателен")
         user = self.model(email=self.normalize_email(email), **extra_fields)
@@ -51,11 +55,13 @@ class UserManager(BaseUserManager):
         return user
 
     def create_user(self, email, password=None, **extra_fields):
+        """Создаёт обычного пользователя."""
         extra_fields.setdefault("is_staff", False)
         extra_fields.setdefault("is_superuser", False)
         return self._create_user(email, password, **extra_fields)
 
     def create_superuser(self, email, password=None, **extra_fields):
+        """Создаёт суперпользователя с доступом в админку."""
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
         if not extra_fields["is_staff"] or not extra_fields["is_superuser"]:
@@ -64,6 +70,8 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractBaseUser, PermissionsMixin):
+    """Пользователь платформы; идентифицируется по email."""
+
     email = models.EmailField("Email", unique=True)
     name = models.CharField("Имя", max_length=NAME_MAX_LENGTH)
     surname = models.CharField("Фамилия", max_length=SURNAME_MAX_LENGTH)
@@ -91,9 +99,11 @@ class User(AbstractBaseUser, PermissionsMixin):
         return f"{self.name} {self.surname} <{self.email}>"
 
     def get_absolute_url(self):
+        """Адрес страницы пользователя."""
         return reverse("users:detail", args=[self.pk])
 
     def save(self, *args, **kwargs):
+        """Перед первым сохранением генерирует аватарку, если она не задана."""
         if not self.avatar:
             self.avatar = generate_avatar(self.name)
         super().save(*args, **kwargs)

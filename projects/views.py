@@ -15,10 +15,12 @@ from .models import Project, Skill
 
 
 def error(message, status):
+    """JSON-ответ с ошибкой и HTTP-статусом."""
     return JsonResponse({"status": "error", "error": message}, status=status)
 
 
 def json_login_required(view):
+    """Для AJAX-запросов: неавторизованному возвращает JSON с кодом 401."""
 
     @wraps(view)
     def wrapper(request, *args, **kwargs):
@@ -30,6 +32,7 @@ def json_login_required(view):
 
 
 def project_list(request):
+    """Список проектов с фильтром по навыку (?skill=) и пагинацией."""
     projects = Project.objects.select_related("owner").prefetch_related("participants")
     active_skill = request.GET.get("skill", "").strip()
     if active_skill:
@@ -49,6 +52,7 @@ def project_list(request):
 
 
 def project_detail(request, project_id):
+    """Страница проекта."""
     project = get_object_or_404(
         Project.objects.select_related("owner").prefetch_related("participants", "skills"),
         pk=project_id,
@@ -58,6 +62,7 @@ def project_detail(request, project_id):
 
 @login_required
 def create_project(request):
+    """Создание проекта: автор становится его участником."""
     form = ProjectForm(request.POST or None)
     if not form.is_valid():
         return render(request, "projects/create-project.html", {"form": form, "is_edit": False})
@@ -70,6 +75,7 @@ def create_project(request):
 
 @login_required
 def edit_project(request, project_id):
+    """Редактирование проекта; доступно только автору."""
     project = get_object_or_404(Project.objects.select_related("owner"), pk=project_id)
     if project.owner != request.user:
         return redirect(project)
@@ -83,6 +89,7 @@ def edit_project(request, project_id):
 @require_POST
 @json_login_required
 def complete_project(request, project_id):
+    """Завершение открытого проекта автором."""
     project = get_object_or_404(Project.objects.select_related("owner"), pk=project_id)
     if project.owner != request.user:
         return error("Завершить проект может только его автор", HTTPStatus.FORBIDDEN)
@@ -96,6 +103,7 @@ def complete_project(request, project_id):
 @require_POST
 @json_login_required
 def toggle_participate(request, project_id):
+    """Вступление в проект или выход из него."""
     project = get_object_or_404(Project.objects.select_related("owner"), pk=project_id)
     if project.owner == request.user:
         return error("Автор проекта не может отказаться от участия", HTTPStatus.BAD_REQUEST)
@@ -109,12 +117,14 @@ def toggle_participate(request, project_id):
 
 @require_GET
 def skills_autocomplete(request):
+    """Подсказки навыков по началу названия (первые десять по алфавиту)."""
     query = request.GET.get("q", "").strip()
     skills = Skill.objects.filter(name__istartswith=query).values("id", "name")
     return JsonResponse(list(skills[:SUGGESTIONS_LIMIT]), safe=False)
 
 
 def read_payload(request):
+    """Читает тело запроса: JSON или обычную форму."""
     if request.content_type == "application/json":
         try:
             payload = json.loads(request.body or b"{}")
@@ -127,6 +137,7 @@ def read_payload(request):
 @require_POST
 @json_login_required
 def add_skill(request, project_id):
+    """Добавляет навык проекту по skill_id или создаёт новый по name."""
     project = get_object_or_404(Project.objects.select_related("owner"), pk=project_id)
     if project.owner != request.user:
         return error("Управлять навыками может только автор проекта", HTTPStatus.FORBIDDEN)
@@ -166,6 +177,7 @@ def add_skill(request, project_id):
 @require_POST
 @json_login_required
 def remove_skill(request, project_id, skill_id):
+    """Убирает навык из проекта; сам навык остаётся в базе."""
     project = get_object_or_404(Project.objects.select_related("owner"), pk=project_id)
     if project.owner != request.user:
         return error("Управлять навыками может только автор проекта", HTTPStatus.FORBIDDEN)

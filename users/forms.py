@@ -6,6 +6,8 @@ from .models import User
 
 
 class RegisterForm(forms.ModelForm):
+    """Регистрация: имя, фамилия, email и пароль."""
+
     password = forms.CharField(label="Пароль", widget=forms.PasswordInput)
 
     class Meta:
@@ -13,17 +15,20 @@ class RegisterForm(forms.ModelForm):
         fields = ("name", "surname", "email", "password")
 
     def clean_email(self):
+        """Проверяет, что email не занят (без учёта регистра)."""
         email = User.objects.normalize_email(self.cleaned_data["email"])
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("Пользователь с таким email уже существует.")
         return email
 
     def clean_password(self):
+        """Прогоняет пароль через валидаторы Django."""
         password = self.cleaned_data["password"]
         password_validation.validate_password(password)
         return password
 
     def save(self, commit=True):
+        """Сохраняет пользователя, записывая пароль в виде хеша."""
         user = super().save(commit=False)
         user.set_password(self.cleaned_data["password"])
         if commit:
@@ -32,6 +37,8 @@ class RegisterForm(forms.ModelForm):
 
 
 class LoginForm(forms.Form):
+    """Вход по email и паролю."""
+
     email = forms.EmailField(label="Email")
     password = forms.CharField(label="Пароль", widget=forms.PasswordInput)
 
@@ -41,6 +48,7 @@ class LoginForm(forms.Form):
         self.user = None
 
     def clean(self):
+        """Аутентифицирует пользователя; при неудаче добавляет общую ошибку формы."""
         cleaned = super().clean()
         email, password = cleaned.get("email"), cleaned.get("password")
         if email and password:
@@ -51,11 +59,14 @@ class LoginForm(forms.Form):
 
 
 class EditProfileForm(forms.ModelForm):
+    """Редактирование профиля пользователя."""
+
     class Meta:
         model = User
         fields = ("name", "surname", "avatar", "about", "phone", "github_url")
 
     def clean_phone(self):
+        """Проверяет формат и уникальность телефона, приводит номер к виду +7XXXXXXXXXX."""
         phone = self.cleaned_data.get("phone", "")
         if not phone:
             return None
