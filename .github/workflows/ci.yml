@@ -1,0 +1,37 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: team_finder
+          POSTGRES_USER: team_finder
+          POSTGRES_PASSWORD: team_finder
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U team_finder"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DJANGO_SECRET_KEY: ci-secret-key
+      DJANGO_DEBUG: "True"
+      POSTGRES_DB: team_finder
+      POSTGRES_USER: team_finder
+      POSTGRES_PASSWORD: team_finder
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      TASK_VERSION: "3"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt flake8
+      - run: flake8
+      - run: python manage.py test
