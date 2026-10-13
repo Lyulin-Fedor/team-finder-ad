@@ -60,7 +60,7 @@ class UsersTests(TestCase):
         bad = self.client.post(
             reverse("users:login"), {"email": "login@example.com", "password": "x"}
         )
-        self.assertContains(bad, "Неверный имейл или пароль")
+        self.assertContains(bad, "Неверный email или пароль")
         ok = self.client.post(
             reverse("users:login"), {"email": "login@example.com", "password": "pass12345"}
         )

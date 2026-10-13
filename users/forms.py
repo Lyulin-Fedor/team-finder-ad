@@ -46,7 +46,7 @@ class LoginForm(forms.Form):
         if email and password:
             self.user = authenticate(self.request, email=email, password=password)
             if self.user is None:
-                raise forms.ValidationError("Неверный имейл или пароль")
+                raise forms.ValidationError("Неверный email или пароль")
         return cleaned
 
 
